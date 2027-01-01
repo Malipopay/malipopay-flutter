@@ -1,3 +1,4 @@
+import '../filters.dart';
 import '../http_client.dart';
 
 /// Customers resource for managing customer records.
@@ -8,13 +9,17 @@ class Customers {
   final MalipopayHttpClient _http;
 
   /// Create a new customer.
+  /// Needs a dashboard sign-in, not open to API keys yet.
+  /// Use it with `Malipopay.session`.
   Future<dynamic> create(Map<String, dynamic> params) {
     return _http.post('/api/v1/customer', body: params);
   }
 
   /// List all customers.
+  /// Needs a dashboard sign-in, not open to API keys yet.
+  /// Use it with `Malipopay.session`.
   Future<dynamic> list({Map<String, dynamic>? params}) {
-    return _http.get('/api/v1/customer', params: params);
+    return _http.get('/api/v1/customer', params: withSkip(withDates(params)));
   }
 
   /// Get a customer by ID.
@@ -35,8 +40,11 @@ class Customers {
   }
 
   /// Search customers.
+  /// Needs a dashboard sign-in, not open to API keys yet.
+  /// Use it with `Malipopay.session`.
   Future<dynamic> search(Map<String, dynamic> params) {
-    return _http.get('/api/v1/customer/search', params: params);
+    return _http.get('/api/v1/customer/search',
+        params: withSkip(withDates(params)));
   }
 
   /// Verify a customer by phone number.

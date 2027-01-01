@@ -8,16 +8,22 @@ class Account {
   final MalipopayHttpClient _http;
 
   /// Get all account transactions.
+  /// Needs a dashboard sign-in, not open to API keys yet.
+  /// Use it with `Malipopay.session`.
   Future<dynamic> transactions({Map<String, dynamic>? params}) {
     return _http.get('/api/v1/account/allTransaction', params: params);
   }
 
-  /// Search account transactions.
+  /// Does not work yet: the server answers as if "search" were an id.
+  /// Needs a dashboard sign-in, not open to API keys yet.
+  /// Use it with `Malipopay.session`.
   Future<dynamic> searchTransactions(Map<String, dynamic> params) {
     return _http.get('/api/v1/account/transaction/search', params: params);
   }
 
   /// Get a single account transaction by ID.
+  /// Needs a dashboard sign-in, not open to API keys yet.
+  /// Use it with `Malipopay.session`.
   Future<dynamic> getTransaction(String id) {
     return _http.get('/api/v1/account/transaction/${Uri.encodeComponent(id)}');
   }
@@ -27,7 +33,8 @@ class Account {
     return _http.get('/api/v1/account/reconciliation', params: params);
   }
 
-  /// Search reconciliation webhooks.
+  /// Does not work yet: the server answers as if "search" were a reference.
+  /// Use [getReconciliation].
   Future<dynamic> searchReconciliation(Map<String, dynamic> params) {
     return _http.get('/api/v1/account/reconciliation/search', params: params);
   }

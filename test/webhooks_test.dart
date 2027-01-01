@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:crypto/crypto.dart';
 import 'package:malipopay/malipopay.dart';
@@ -53,25 +54,76 @@ void main() {
       });
     });
 
-    group('constructEvent', () {
-      test('parses valid webhook payload', () {
-        const payload =
-            '{"type":"payment.completed","data":{"reference":"PAY-123","amount":10000},"timestamp":"2026-04-12T10:00:00Z"}';
-        final signature = sign(payload, secret);
-        final event = webhooks.constructEvent(payload, signature);
+    group('the messages Malipopay sends', () {
+      // Field by field as the server writes them, with made-up values.
+      final messages = {
+        for (final line in File('test/fixtures/webhooks.jsonl')
+            .readAsLinesSync()
+            .where((l) => l.isNotEmpty))
+          (jsonDecode(line) as Map<String, dynamic>)['event'] as String: line,
+      };
+      final confirmed = messages['payment.confirmed']!;
 
-        expect(event.type, equals('payment.completed'));
-        expect(event.data['reference'], equals('PAY-123'));
-        expect(event.data['amount'], equals(10000));
-        expect(event.timestamp, equals('2026-04-12T10:00:00Z'));
+      test('cover payments and payouts', () {
+        expect(messages.keys, {
+          WebhookEventType.paymentConfirmed,
+          WebhookEventType.paymentFailed,
+          WebhookEventType.paymentRefunded,
+          WebhookEventType.payoutApproved,
+          WebhookEventType.payoutConfirmed,
+          WebhookEventType.payoutFailed,
+        });
       });
 
-      test('throws on invalid signature', () {
-        const payload = '{"type":"payment.completed"}';
-        expect(
-          () => webhooks.constructEvent(payload, 'invalid-sig'),
-          throwsA(isA<MalipopayException>()),
-        );
+      messages.forEach((name, body) {
+        test('$name is read', () {
+          final json = jsonDecode(body) as Map<String, dynamic>;
+          final event = webhooks.constructEvent(body, sign(body, secret));
+          expect(event.event, name);
+          expect(event.type, json['type']);
+          expect(event.reference, json['reference']);
+          expect(event.customerReference, json['customerReference']);
+          expect(event.status, json['status']);
+          expect(event.amount, json['amount']);
+          expect(event.message, json['message']);
+          expect(event.code, json['code']);
+          expect(event.timestamp, json['timestamp']);
+          expect(event.payload, json);
+        });
+      });
+
+      test('a changed body and a wrong secret are refused', () {
+        final signature = sign(confirmed, secret);
+        final changed = confirmed.replaceFirst('45000', '99000');
+        expect(changed, isNot(confirmed));
+        for (final call in [
+          () => webhooks.constructEvent(changed, signature),
+          () => webhooks.constructEvent(confirmed, sign(confirmed, 'other')),
+          () => webhooks.constructEvent(confirmed, ''),
+        ]) {
+          expect(call, throwsA(isA<MalipopayException>()));
+        }
+      });
+
+      test('an event the SDK does not know reaches your code', () {
+        final body = confirmed.replaceFirst('payment.confirmed', 'loan.new');
+        final event = webhooks.constructEvent(body, sign(body, secret));
+        expect(event.event, 'loan.new');
+        expect(event.payload['amount'], 45000);
+      });
+
+      test('a message with few fields is not an error', () {
+        const body = '{"event":"sms.delivered"}';
+        final event = webhooks.constructEvent(body, sign(body, secret));
+        expect(event.reference, isNull);
+        expect(event.amount, isNull);
+      });
+
+      test('a signed body that is not a message is refused', () {
+        for (final body in ['not json', '[]', '{}']) {
+          expect(() => webhooks.constructEvent(body, sign(body, secret)),
+              throwsA(isA<MalipopayException>()));
+        }
       });
     });
 

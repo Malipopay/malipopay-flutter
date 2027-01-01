@@ -1,3 +1,4 @@
+import '../filters.dart';
 import '../http_client.dart';
 
 /// Payments resource. Handles collections, disbursements, payment links, and verification.
@@ -9,19 +10,23 @@ class Payments {
 
   /// Initiate a generic payment intent.
   ///
-  /// [mode] - "PAYOUT", "CHARGE", or "REFUND"
+  /// `mode` is "PAYOUT" or "CHARGE". To collect from a phone, use [collect].
   Future<dynamic> initiate(Map<String, dynamic> params) {
     return _http.post('/api/v1/payment', body: params);
   }
 
   /// Collect a mobile money payment from a customer.
   ///
-  /// Required: [description], [amount], [phoneNumber].
+  /// Required: `description`, `amount`, `phoneNumber`. Send your own `reference`
+  /// too: it lets you find the payment again when no answer comes. It does not
+  /// stop a second payment.
   Future<dynamic> collect(Map<String, dynamic> params) {
     return _http.post('/api/v1/payment/collection', body: params);
   }
 
   /// Send money to a recipient (disbursement).
+  /// Needs a dashboard sign-in, not open to API keys yet.
+  /// Use it with `Malipopay.session`.
   Future<dynamic> disburse(Map<String, dynamic> params) {
     return _http.post('/api/v1/payment/disbursement', body: params);
   }
@@ -45,25 +50,31 @@ class Payments {
 
   /// List all payments.
   Future<dynamic> list({Map<String, dynamic>? params}) {
-    return _http.get('/api/v1/payment', params: params);
+    return _http.get('/api/v1/payment', params: withSkip(withDates(params)));
   }
 
   /// Search payments with filters.
   Future<dynamic> search(Map<String, dynamic> params) {
-    return _http.get('/api/v1/payment/search', params: params);
+    return _http.get('/api/v1/payment/search',
+        params: withSkip(withDates(params)));
   }
 
   /// Approve a payment (for workflows requiring approval).
+  /// Needs a dashboard sign-in, not open to API keys yet.
+  /// Use it with `Malipopay.session`.
   Future<dynamic> approve(Map<String, dynamic> params) {
     return _http.post('/api/v1/payment/approve', body: params);
   }
 
   /// Confirm a payment approval.
+  /// Needs a dashboard sign-in, not open to API keys yet.
+  /// Use it with `Malipopay.session`.
   Future<dynamic> confirmApproval(Map<String, dynamic> params) {
     return _http.post('/api/v1/payment/approve/confirm', body: params);
   }
 
-  /// Retry a failed collection.
+  /// Retry a failed collection. This sends the customer a new prompt, so it is
+  /// sent once like any other payment.
   Future<dynamic> retry(String reference) {
     return _http.get('/api/v1/payment/retry/${Uri.encodeComponent(reference)}');
   }
@@ -74,6 +85,8 @@ class Payments {
   }
 
   /// Get the payment dashboard summary.
+  /// Needs a dashboard sign-in, not open to API keys yet.
+  /// Use it with `Malipopay.session`.
   Future<dynamic> dashboard() {
     return _http.get('/api/v1/payment/dashboard');
   }

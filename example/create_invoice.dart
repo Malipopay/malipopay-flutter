@@ -4,28 +4,43 @@ Future<void> main() async {
   final client = Malipopay('your-api-key');
 
   try {
-    // Create a customer
-    final customer = await client.customers.create({
-      'phoneNumber': '255712345678',
-      'firstname': 'John',
-      'lastname': 'Doe',
-      'email': 'john@example.com',
-    });
-
-    // Create an invoice
+    // The customer is saved by itself, by phone number
     final invoice = await client.invoices.create({
-      'customer': customer['_id'],
+      'type': 'INVOICE', // leave it out to make a draft
+      'customer': {
+        'firstname': 'Juma',
+        'lastname': 'Bakari',
+        'phoneNumber': '255712345678',
+      },
       'items': [
-        {'description': 'Web Development', 'quantity': 1, 'unitPrice': 500000},
-        {'description': 'Hosting (1 year)', 'quantity': 1, 'unitPrice': 120000},
+        {
+          'name': 'Website',
+          'description': 'Website development',
+          'quantity': 1,
+          'unit_price': 2000000,
+          'tax_code': 1,
+        },
+        {
+          'name': 'Hosting',
+          'description': 'Hosting, per month',
+          'quantity': 12,
+          'unit_price': 50000,
+          'tax_code': 1,
+        },
       ],
-      'dueDate': '2026-05-01',
-      'currency': 'TZS',
-      'taxRate': 18,
+      'due_date': '2027-02-15',
+      'notes': 'Thank you for your business',
     });
 
-    print('Invoice created: ${invoice['reference']}');
-    print('Total: ${invoice['total']} ${invoice['currency']}');
+    print('Invoice: ${invoice['invoice_no']}');
+    print('Total: ${invoice['total']}');
+
+    // The customer paid a part in cash
+    await client.invoices.recordPayment({
+      'invoice_no': invoice['invoice_no'],
+      'amount': 500000,
+      'channel': 'CASH',
+    });
   } finally {
     client.close();
   }

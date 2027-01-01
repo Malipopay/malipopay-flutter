@@ -2,7 +2,7 @@
 
 Pending work and debt for `malipopay-flutter`. Pruned as it ships.
 
-## Next: 1.2.0, typed models and the missing resources
+## Next: 1.3.0, typed models and the missing resources
 
 Every method still returns `Future<dynamic>`, so every caller indexes untyped
 maps and `strict-casts` forces an `as` on each read. Planned: hand-written
@@ -22,7 +22,7 @@ New resources the merchant app needs and neither this SDK nor the Node SDK has:
 - `invoices.shareLink`, `invoices.systemReceipt`
 - `products.update(id, ...)`: the current `update` takes no id, so the id has to be smuggled in the body
 
-## 1.3.0, POS and messaging extras
+## 1.4.0, POS and messaging extras
 
 `pos.charge(cart, method)` composing a v2 collection push, bounded verify
 polling and a receipt. Cash tender has no backend endpoint, so it returns an

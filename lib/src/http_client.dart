@@ -12,7 +12,7 @@ class MalipopayHttpClient {
   MalipopayHttpClient({
     required this.baseUrl,
     required this.auth,
-    this.timeout = const Duration(seconds: 30),
+    this.timeout,
     this.retries = 2,
     this.onUnauthorized,
     http.Client? httpClient,
@@ -30,10 +30,16 @@ class MalipopayHttpClient {
   /// It fires before the exception is thrown, and does not retry the request.
   final Future<void> Function()? onUnauthorized;
 
-  /// Request timeout.
-  final Duration timeout;
+  /// How long to wait for an answer, for every call. When null, a read waits 30
+  /// seconds and everything else 65.
+  final Duration? timeout;
 
-  /// Number of retries for transient errors.
+  // Malipopay itself gives up after 60 seconds and says so with a 504. At 65 you
+  // still hear that, and know that the payment may exist.
+  static const _readTimeout = Duration(seconds: 30);
+  static const _sendTimeout = Duration(seconds: 65);
+
+  /// How often a read is repeated after an error. Nothing else is ever repeated.
   final int retries;
 
   final http.Client _client;
@@ -75,6 +81,8 @@ class MalipopayHttpClient {
       if (body != null) 'Content-Type': 'application/json',
     };
 
+    final isRead = _isRead(method, path);
+    final timeout = this.timeout ?? (isRead ? _readTimeout : _sendTimeout);
     final encodedBody = body != null ? jsonEncode(body) : null;
 
     try {
@@ -110,9 +118,7 @@ class MalipopayHttpClient {
         await onUnauthorized?.call();
       }
 
-      if (_isRetryable(response.statusCode) &&
-          _isSafeToRetry(method) &&
-          attempt < retries) {
+      if (_isRetryable(response.statusCode) && isRead && attempt < retries) {
         await Future<void>.delayed(_backoff(attempt));
         return await _request(method, path,
             params: params, body: body, attempt: attempt + 1);
@@ -120,12 +126,12 @@ class MalipopayHttpClient {
 
       throw _errorFromResponse(response);
     } on TimeoutException {
-      if (_isSafeToRetry(method) && attempt < retries) {
+      if (isRead && attempt < retries) {
         await Future<void>.delayed(_backoff(attempt));
         return await _request(method, path,
             params: params, body: body, attempt: attempt + 1);
       }
-      throw ConnectionException('Request timed out after $timeout');
+      throw _unanswered('Request timed out after $timeout', isRead, path);
     } on MalipopayException {
       rethrow;
     } on FormatException catch (e) {
@@ -134,7 +140,7 @@ class MalipopayHttpClient {
       // that cannot help.
       throw ApiException('Malformed response from the API: ${e.message}', 0);
     } catch (e) {
-      throw ConnectionException(e.toString());
+      throw _unanswered(e.toString(), isRead, path);
     }
   }
 
@@ -152,32 +158,26 @@ class MalipopayHttpClient {
 
   bool _isRetryable(int statusCode) => statusCode == 429 || statusCode >= 500;
 
-  /// Whether repeating this request can only be harmless.
+  /// Whether a request only reads, so that sending it again changes nothing.
   ///
-  /// GET, PUT and DELETE are idempotent by definition. POST is not, and there
-  /// is currently no way to make it so.
+  /// The HTTP method is not enough: `GET /payment/retry/{reference}` sends the
+  /// payer a new prompt.
   ///
-  /// A retried `/payment/collection` or `/payment/disbursement` whose first
-  /// attempt actually reached the backend charges or pays out twice, and a
-  /// timeout cannot tell you which side of the wire it failed on.
-  ///
-  /// An earlier version of this made an exception for a POST carrying a
-  /// caller-supplied `reference`, on the belief that the backend treated it
-  /// as an idempotency key. **It does not.** Measured against UAT on
-  /// 2026-09-07: two `POST /api/v2/payment/collection` calls with the
-  /// identical `reference` of `MRCH629732` produced two separate payments,
-  /// `MU00206` and `MU00207`, with different ids and both charging 1,000 TZS.
-  /// The caller's value is stored as `customerReference`, a label, while the
-  /// payment's own reference is minted server-side.
-  ///
-  /// So no POST is retried. This matters more than it looks: that same
-  /// collection call took 41 seconds on its first attempt, which is longer
-  /// than most default client timeouts, so the retry would have fired
-  /// routinely rather than rarely.
-  ///
-  /// Restore the exception only when the backend accepts a real idempotency
-  /// key and answers a repeat with the original payment.
-  static bool _isSafeToRetry(String method) => method != 'POST';
+  /// Everything else is sent once, also with a `reference` of your own. The
+  /// server keeps that as a label. Two collections with the same one are two
+  /// payments, and after a timeout nobody can tell whether the first was made.
+  static bool _isRead(String method, String path) =>
+      method == 'GET' && !path.contains('/payment/retry/');
+
+  /// The error for a request that got no answer and may have been carried out.
+  static ConnectionException _unanswered(
+      String message, bool isRead, String path) {
+    if (isRead) return ConnectionException(message);
+    final advice = path.contains('/payment')
+        ? 'The payment may exist: check its status by reference before trying again.'
+        : 'The request may have been carried out: check before trying again.';
+    return ConnectionException('$message. $advice');
+  }
 
   Duration _backoff(int attempt) {
     final ms = (1000 * (1 << attempt)).clamp(1000, 10000);

@@ -49,11 +49,15 @@ class Malipopay {
   /// This is the server-side persona. **Do not use it in a mobile or web app**:
   /// an API token is a project-wide secret, extractable from any shipped
   /// binary, and it is not scoped to a user. Use [Malipopay.session] there.
+  ///
+  /// [timeout] is for every call. Leave it out: a read then waits 30 seconds and
+  /// a payment 65. [retries] is how often a read is repeated after an error. A
+  /// payment is always sent once.
   Malipopay(
     String apiKey, {
     MalipopayEnvironment environment = MalipopayEnvironment.production,
     String? baseUrl,
-    Duration timeout = const Duration(seconds: 30),
+    Duration? timeout,
     int retries = 2,
     String? webhookSecret,
     http.Client? httpClient,
@@ -96,7 +100,7 @@ class Malipopay {
     SessionAuth auth, {
     MalipopayEnvironment environment = MalipopayEnvironment.production,
     String? baseUrl,
-    Duration timeout = const Duration(seconds: 30),
+    Duration? timeout,
     int retries = 2,
     String? webhookSecret,
     Future<void> Function()? onUnauthorized,
@@ -116,7 +120,7 @@ class Malipopay {
   void _init({
     required MalipopayAuth auth,
     required String baseUrl,
-    required Duration timeout,
+    required Duration? timeout,
     required int retries,
     String? webhookSecret,
     Future<void> Function()? onUnauthorized,
