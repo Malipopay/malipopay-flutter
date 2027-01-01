@@ -17,15 +17,16 @@ Future<void> main() async {
 
         final event = webhooks.constructEvent(rawBody, signature);
 
-        switch (event.type) {
-          case WebhookEventType.paymentCompleted:
-            print('Payment completed: ${event.data['reference']}');
+        switch (event.event) {
+          case WebhookEventType.paymentConfirmed:
+            // Also sent for a part of the amount, with the status PARTIAL.
+            print('Paid: ${event.reference}, ${event.amount}, ${event.status}');
           case WebhookEventType.paymentFailed:
-            print('Payment failed: ${event.data['reference']}');
-          case WebhookEventType.disbursementCompleted:
-            print('Disbursement sent: ${event.data['reference']}');
+            print('Not paid: ${event.reference}. ${event.message}');
+          case WebhookEventType.payoutConfirmed:
+            print('Payout arrived: ${event.reference}');
           default:
-            print('Unhandled event: ${event.type}');
+            print('Other event: ${event.event}');
         }
 
         request.response.statusCode = 200;

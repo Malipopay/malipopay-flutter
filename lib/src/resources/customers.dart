@@ -1,3 +1,4 @@
+import '../filters.dart';
 import '../http_client.dart';
 
 /// Customers resource for managing customer records.
@@ -14,7 +15,7 @@ class Customers {
 
   /// List all customers.
   Future<dynamic> list({Map<String, dynamic>? params}) {
-    return _http.get('/api/v1/customer', params: params);
+    return _http.get('/api/v1/customer', params: withSkip(withDates(params)));
   }
 
   /// Get a customer by ID.
@@ -36,7 +37,8 @@ class Customers {
 
   /// Search customers.
   Future<dynamic> search(Map<String, dynamic> params) {
-    return _http.get('/api/v1/customer/search', params: params);
+    return _http.get('/api/v1/customer/search',
+        params: withSkip(withDates(params)));
   }
 
   /// Verify a customer by phone number.

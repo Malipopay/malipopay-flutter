@@ -93,11 +93,11 @@ void main() {
       case 'GET /api/v1/product/{id}':
       case 'GET /api/v1/product/{productId}':
         return (c) => c.products.get(id);
-      case 'POST /sms/':
+      case 'POST /api/v1/sms':
         return (c) => c.sms.send(body);
-      case 'POST /sms/bulk':
+      case 'POST /api/v1/sms/bulk':
         return (c) => c.sms.sendBulk(body);
-      case 'POST /sms/schedule':
+      case 'POST /api/v1/sms/schedule':
         return (c) => c.sms.schedule(body);
       case 'GET /api/v1/standard/banks':
         return (c) => c.references.banks();
@@ -124,7 +124,15 @@ void main() {
   for (final file in files) {
     final group_ = file.uri.pathSegments.last.replaceAll('.json', '');
     final scenarios = (jsonDecode(file.readAsStringSync()) as List)
-        .cast<Map<String, dynamic>>();
+        .cast<Map<String, dynamic>>()
+        // The scenarios still name an address the server does not have.
+        .map((s) => {
+              ...s,
+              'path': (s['path'] as String)
+                  .replaceFirst(RegExp(r'^/sms/$'), '/api/v1/sms')
+                  .replaceFirst(RegExp(r'^/sms/'), '/api/v1/sms/'),
+            })
+        .toList();
 
     group('conformance: $group_', () {
       for (final s in scenarios) {

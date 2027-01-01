@@ -1,3 +1,4 @@
+import '../filters.dart';
 import '../http_client.dart';
 
 /// Invoices resource for creating, listing, and managing invoices.
@@ -14,7 +15,7 @@ class Invoices {
 
   /// List all invoices.
   Future<dynamic> list({Map<String, dynamic>? params}) {
-    return _http.get('/api/v1/invoice', params: params);
+    return _http.get('/api/v1/invoice', params: withSkip(params));
   }
 
   /// Get an invoice by ID.

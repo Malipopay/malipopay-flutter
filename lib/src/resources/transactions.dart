@@ -1,3 +1,4 @@
+import '../filters.dart';
 import '../http_client.dart';
 
 /// Transactions resource for querying transactions.
@@ -19,16 +20,19 @@ class Transactions {
 
   /// Search transactions.
   Future<dynamic> search(Map<String, dynamic> params) {
-    return _http.get('/api/v1/transactions/search', params: params);
+    return _http.get('/api/v1/transactions/search', params: withSkip(params));
   }
 
   /// Get paginated transactions.
   Future<dynamic> paginate({Map<String, dynamic>? params}) {
-    return _http.get('/api/v1/transactions/pagination', params: params);
+    return _http.get('/api/v1/transactions/pagination',
+        params: withDates(params));
   }
 
   /// Get tariff information.
-  Future<dynamic> tariffs() {
-    return _http.get('/api/v1/transactions/tariffs');
+  ///
+  /// The server needs `amount`, `provider`, `category` and `network`.
+  Future<dynamic> tariffs({Map<String, dynamic>? params}) {
+    return _http.get('/api/v1/transactions/tariffs', params: params);
   }
 }

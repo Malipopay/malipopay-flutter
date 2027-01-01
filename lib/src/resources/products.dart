@@ -1,3 +1,4 @@
+import '../filters.dart';
 import '../http_client.dart';
 
 /// Products resource for managing product catalog.
@@ -14,7 +15,7 @@ class Products {
 
   /// List all products.
   Future<dynamic> list({Map<String, dynamic>? params}) {
-    return _http.get('/api/v1/product', params: params);
+    return _http.get('/api/v1/product', params: withSkip(params));
   }
 
   /// Get a product by ID.

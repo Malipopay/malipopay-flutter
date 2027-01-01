@@ -4,70 +4,93 @@ import 'package:crypto/crypto.dart';
 
 import 'exceptions.dart';
 
-/// A parsed webhook event.
+/// One message from Malipopay.
 class WebhookEvent {
-  /// Creates a new [WebhookEvent].
-  WebhookEvent({
-    required this.type,
-    required this.data,
-    required this.timestamp,
-    this.reference,
-  });
+  /// Reads a message. Every field is at the top level.
+  WebhookEvent.fromJson(this.payload)
+      : event = payload['event'] as String,
+        type = payload['type'] as String?,
+        reference = payload['reference'] as String?,
+        customerReference = payload['customerReference'] as String?,
+        status = payload['status'] as String?,
+        amount = payload['amount'] as num?,
+        message = payload['message'] as String?,
+        code = payload['code'] as int?,
+        timestamp = payload['timestamp'] as String?;
 
-  /// Event type, e.g. `payment.completed`.
-  final String type;
+  /// What happened, such as `payment.confirmed`. See [WebhookEventType]. A name
+  /// this version does not know is handed to you as it came.
+  final String event;
 
-  /// Event payload data.
-  final Map<String, dynamic> data;
+  /// The kind of payment, such as CHARGE or PAYOUT. What happened is in [event].
+  final String? type;
 
-  /// ISO 8601 timestamp.
-  final String timestamp;
-
-  /// Optional reference this event relates to.
+  /// Malipopay's reference for the payment.
   final String? reference;
 
-  /// Parses a JSON payload into a [WebhookEvent].
-  factory WebhookEvent.fromJson(Map<String, dynamic> json) {
-    return WebhookEvent(
-      type: json['type'] as String,
-      data: (json['data'] as Map<String, dynamic>? ?? {}),
-      timestamp: json['timestamp'] as String? ?? '',
-      reference: json['reference'] as String?,
-    );
-  }
+  /// Your own reference, when you sent one.
+  final String? customerReference;
+
+  /// The payment's status, such as SUCCESSFUL, PARTIAL, FAILED or REFUNDED.
+  final String? status;
+
+  /// What was paid, sent or refunded. 0 when nothing was.
+  final num? amount;
+
+  /// One sentence you can show to a person.
+  final String? message;
+
+  /// The outcome as a number, the same for every network.
+  final int? code;
+
+  /// When the message was made: yyyymmddHHMMss.
+  final String? timestamp;
+
+  /// The whole message, with the fields that have no name here, such as
+  /// `customer`, `channel` and `invoice`.
+  final Map<String, dynamic> payload;
 }
 
-/// Webhook event type constants.
+/// The events Malipopay sends, for [WebhookEvent.event].
 abstract class WebhookEventType {
-  /// Payment initiated.
-  static const paymentInitiated = 'payment.initiated';
+  /// Money arrived. `status` is SUCCESSFUL or PAID, or PARTIAL for a part of it.
+  static const paymentConfirmed = 'payment.confirmed';
 
-  /// Payment completed.
-  static const paymentCompleted = 'payment.completed';
-
-  /// Payment failed.
+  /// A collection failed, was rejected, was cancelled or expired.
   static const paymentFailed = 'payment.failed';
 
-  /// Payment reversed.
-  static const paymentReversed = 'payment.reversed';
+  /// A collection was refunded or reversed.
+  static const paymentRefunded = 'payment.refunded';
 
-  /// Collection completed.
-  static const collectionCompleted = 'collection.completed';
+  /// A payout was approved. The money has not arrived yet.
+  static const payoutApproved = 'payout.approved';
 
-  /// Collection failed.
-  static const collectionFailed = 'collection.failed';
+  /// A payout arrived.
+  static const payoutConfirmed = 'payout.confirmed';
 
-  /// Disbursement completed.
-  static const disbursementCompleted = 'disbursement.completed';
+  /// A payout failed.
+  static const payoutFailed = 'payout.failed';
 
-  /// Disbursement failed.
-  static const disbursementFailed = 'disbursement.failed';
+  /// You added money to your own wallet at a bank.
+  static const depositReceived = 'deposit.received';
 
-  /// Invoice paid.
+  /// An invoice was created.
+  static const invoiceCreated = 'invoice.created';
+
+  /// An invoice was changed.
+  static const invoiceUpdated = 'invoice.updated';
+
+  /// An invoice was paid.
   static const invoicePaid = 'invoice.paid';
 
-  /// Invoice overdue.
-  static const invoiceOverdue = 'invoice.overdue';
+  /// An invoice was cancelled.
+  static const invoiceCancelled = 'invoice.cancelled';
+
+  /// An SMS was delivered.
+  static const smsDelivered = 'sms.delivered';
+
+  /// An SMS was not delivered.
+  static const smsFailed = 'sms.failed';
 }
 
 /// Webhook signature verification and event parsing.
@@ -110,7 +133,7 @@ class Webhooks {
       final decoded = jsonDecode(payload) as Map<String, dynamic>;
       return WebhookEvent.fromJson(decoded);
     } catch (e) {
-      throw MalipopayException('Invalid webhook payload: not valid JSON');
+      throw MalipopayException('Invalid webhook payload: $e');
     }
   }
 

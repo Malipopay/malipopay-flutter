@@ -1,3 +1,4 @@
+import '../filters.dart';
 import '../http_client.dart';
 
 /// Payments resource. Handles collections, disbursements, payment links, and verification.
@@ -9,14 +10,16 @@ class Payments {
 
   /// Initiate a generic payment intent.
   ///
-  /// [mode] - "PAYOUT", "CHARGE", or "REFUND"
+  /// `mode` is "PAYOUT", "CHARGE", or "REFUND".
   Future<dynamic> initiate(Map<String, dynamic> params) {
     return _http.post('/api/v1/payment', body: params);
   }
 
   /// Collect a mobile money payment from a customer.
   ///
-  /// Required: [description], [amount], [phoneNumber].
+  /// Required: `description`, `amount`, `phoneNumber`. Send your own `reference`
+  /// too: it lets you find the payment again when no answer comes. It does not
+  /// stop a second payment.
   Future<dynamic> collect(Map<String, dynamic> params) {
     return _http.post('/api/v1/payment/collection', body: params);
   }
@@ -45,12 +48,13 @@ class Payments {
 
   /// List all payments.
   Future<dynamic> list({Map<String, dynamic>? params}) {
-    return _http.get('/api/v1/payment', params: params);
+    return _http.get('/api/v1/payment', params: withSkip(withDates(params)));
   }
 
   /// Search payments with filters.
   Future<dynamic> search(Map<String, dynamic> params) {
-    return _http.get('/api/v1/payment/search', params: params);
+    return _http.get('/api/v1/payment/search',
+        params: withSkip(withDates(params)));
   }
 
   /// Approve a payment (for workflows requiring approval).
@@ -63,7 +67,8 @@ class Payments {
     return _http.post('/api/v1/payment/approve/confirm', body: params);
   }
 
-  /// Retry a failed collection.
+  /// Retry a failed collection. This sends the customer a new prompt, so it is
+  /// sent once like any other payment.
   Future<dynamic> retry(String reference) {
     return _http.get('/api/v1/payment/retry/${Uri.encodeComponent(reference)}');
   }

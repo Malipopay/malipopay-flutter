@@ -1,3 +1,28 @@
+## 1.2.0
+
+### Changed
+
+- **`payments.retry` is sent once.** It asks the customer to pay again, and it was repeated after an error like a read. The same goes for `invoices.update` and `products.update`. Only reads are repeated now.
+- **A payment waits 65 seconds for an answer, and a read 30.** Malipopay gives up after 60 seconds, so 30 was too short to hear what happened to a payment. A `timeout` you set yourself still applies to every call.
+- When a payment call gets no answer, the error says that the payment may exist and that you should check its status by reference before trying again. It is still a `ConnectionException`.
+
+### Correction to 1.1.0
+
+- The entry for 1.1.0 says that a POST is repeated when you send a `reference`, and that Malipopay uses it to recognise a repeat. **Both are wrong.** Version 1.1.0 never repeated a POST, and your `reference` is a label. Two payments with the same one are two payments, so do not send a payment again because you gave it a reference.
+
+### Fixed
+
+- **Webhooks: the event's name is in `event`, and every field is at the top level.** `WebhookEvent` read a message that Malipopay never sent, with the name in `type`, the details in `data`, and names such as `payment.completed`. Code written with it never saw a payment. Use `event.event`, `event.reference`, `event.amount` and `event.status`, and `event.payload` for the whole message. `data` is gone. `type` now holds the kind of payment, such as `CHARGE`.
+- `WebhookEventType` has the names Malipopay sends. `paymentCompleted`, `paymentInitiated`, `paymentReversed`, `collectionCompleted`, `collectionFailed`, `disbursementCompleted`, `disbursementFailed` and `invoiceOverdue` are gone: no message ever had them. An event this version does not know reaches your code too. The signature check has not changed.
+- **The SMS calls work.** They went to an address the server does not have, so every one of them failed.
+- **`page` works.** The server starts a list at a row number and does not look at `page`, so page 2 was page 1 again. The SDK now works out the row.
+- Payment and customer lists and `transactions.paginate` accept `from` and `to` for dates, and send the `dateFrom` and `dateTo` that the server reads. It ignored the short names, so such a list held every date.
+- `transactions.tariffs` takes the `amount`, `provider`, `category` and `network` that the server asks for. Without them it always failed.
+
+### Not working yet
+
+- `account.searchTransactions` and `account.searchReconciliation`. Use `transactions.search` and `account.getReconciliation`.
+
 ## 1.1.0
 
 ### Added
