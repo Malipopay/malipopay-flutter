@@ -21,6 +21,8 @@
 
 ### Guides
 
+- **Invoices: the guides and examples now use the names the server reads.** They said `unitPrice`, `dueDate`, `taxRate`, a customer id and `invoiceId`. The server does not read those, so it refuses an invoice made from the old guide. Use `unit_price`, `tax_code`, `due_date` and a `customer` with a phone number, and `invoice_no` to record a payment. Look for the old names in your code.
+- **Calls that an API key cannot make yet are marked.** Sending money out, approvals, lists of customers and transactions, and a few more need `Malipopay.session`. With a key, the server answers with an error. They are listed in the [README](README.md#calls-that-need-a-signed-in-user) and in each call's own comment.
 - **Check the status and the amount before you hand over anything.** `payment.confirmed` also comes when only part of the amount has arrived. The README and the example now do both checks, and compare with the price in your own records. Look for this in your code.
 - The README says which header carries which signature while you change the webhook secret.
 

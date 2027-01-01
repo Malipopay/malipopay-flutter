@@ -60,13 +60,6 @@ final payment = await client.payments.collect({
   'reference': 'ORDER-1234', // your own, so you can find the payment again
 });
 
-// Disburse funds
-await client.payments.disburse({
-  'description': 'Salary payment',
-  'amount': 50000,
-  'phoneNumber': '255712345678',
-});
-
 // Verify payment
 final status = await client.payments.verify('PAY-abc123');
 
@@ -109,29 +102,66 @@ Your `reference` is a label. Two payments with the same one are two payments.
 ### Customers
 
 ```dart
-final customer = await client.customers.create({
-  'phoneNumber': '255712345678',
-  'firstname': 'John',
-  'lastname': 'Doe',
-  'email': 'john@example.com',
-});
+// The name the network has for a number
+final customer = await client.customers.verify('255712345678');
 
-final results = await client.customers.search({'query': 'John'});
+// A customer you have
+final known = await client.customers.getByPhone('255712345678');
 ```
+
+A customer is saved by itself when you collect from a number or make an invoice for one.
 
 ### Invoices
 
 ```dart
 final invoice = await client.invoices.create({
-  'customer': 'customer-id',
+  'type': 'INVOICE',
+  'customer': {
+    'firstname': 'John',
+    'lastname': 'Doe',
+    'phoneNumber': '255712345678',
+  },
   'items': [
-    {'description': 'Web Development', 'quantity': 1, 'unitPrice': 500000},
+    {
+      'name': 'Web development',
+      'description': 'Web development',
+      'quantity': 1,
+      'unit_price': 500000,
+      'tax_code': 1,
+    },
   ],
-  'dueDate': '2026-05-01',
-  'currency': 'TZS',
-  'taxRate': 18,
+  'due_date': '2027-05-01',
 });
 ```
+
+The names are written with `_`: `unit_price`, not `unitPrice`. `tax_code` is the tax class: 1 to 5, for A to E. The server works out the totals and the tax.
+
+### Calls that need a signed-in user
+
+These calls work with `Malipopay.session(...)`, for someone signed in to your business. They need a dashboard sign-in and are not open to API keys yet: with a key, the server answers with an error.
+
+| Call | What it does |
+| --- | --- |
+| `payments.disburse` | Send money out |
+| `payments.approve` | Approve a payout |
+| `payments.confirmApproval` | Confirm an approval with its code |
+| `payments.dashboard` | Totals for the dashboard |
+| `customers.create` | Add a customer |
+| `customers.list` | List your customers |
+| `customers.search` | Search your customers |
+| `invoices.update` | Change an invoice |
+| `invoices.approveDraft` | Turn a draft into an invoice |
+| `invoices.nextInvoiceNo` | The next invoice number |
+| `invoices.dashboard` | Invoice totals |
+| `products.create` | Add a product |
+| `products.update` | Change a product |
+| `transactions.list` | List transactions |
+| `transactions.get` | One transaction |
+| `transactions.search` | Search transactions |
+| `transactions.paginate` | Transactions of a period |
+| `account.transactions` | Account transactions |
+| `account.searchTransactions` | Search account transactions |
+| `account.getTransaction` | One account transaction |
 
 ### SMS
 

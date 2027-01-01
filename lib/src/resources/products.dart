@@ -9,6 +9,8 @@ class Products {
   final MalipopayHttpClient _http;
 
   /// Create a new product.
+  /// Needs a dashboard sign-in, not open to API keys yet.
+  /// Use it with `Malipopay.session`.
   Future<dynamic> create(Map<String, dynamic> params) {
     return _http.post('/api/v1/product', body: params);
   }
@@ -30,6 +32,8 @@ class Products {
   }
 
   /// Update a product.
+  /// Needs a dashboard sign-in, not open to API keys yet.
+  /// Use it with `Malipopay.session`.
   Future<dynamic> update(Map<String, dynamic> params) {
     return _http.put('/api/v1/product', body: params);
   }

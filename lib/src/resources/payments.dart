@@ -10,7 +10,7 @@ class Payments {
 
   /// Initiate a generic payment intent.
   ///
-  /// `mode` is "PAYOUT", "CHARGE", or "REFUND".
+  /// `mode` is "PAYOUT" or "CHARGE". To collect from a phone, use [collect].
   Future<dynamic> initiate(Map<String, dynamic> params) {
     return _http.post('/api/v1/payment', body: params);
   }
@@ -25,6 +25,8 @@ class Payments {
   }
 
   /// Send money to a recipient (disbursement).
+  /// Needs a dashboard sign-in, not open to API keys yet.
+  /// Use it with `Malipopay.session`.
   Future<dynamic> disburse(Map<String, dynamic> params) {
     return _http.post('/api/v1/payment/disbursement', body: params);
   }
@@ -58,11 +60,15 @@ class Payments {
   }
 
   /// Approve a payment (for workflows requiring approval).
+  /// Needs a dashboard sign-in, not open to API keys yet.
+  /// Use it with `Malipopay.session`.
   Future<dynamic> approve(Map<String, dynamic> params) {
     return _http.post('/api/v1/payment/approve', body: params);
   }
 
   /// Confirm a payment approval.
+  /// Needs a dashboard sign-in, not open to API keys yet.
+  /// Use it with `Malipopay.session`.
   Future<dynamic> confirmApproval(Map<String, dynamic> params) {
     return _http.post('/api/v1/payment/approve/confirm', body: params);
   }
@@ -79,6 +85,8 @@ class Payments {
   }
 
   /// Get the payment dashboard summary.
+  /// Needs a dashboard sign-in, not open to API keys yet.
+  /// Use it with `Malipopay.session`.
   Future<dynamic> dashboard() {
     return _http.get('/api/v1/payment/dashboard');
   }

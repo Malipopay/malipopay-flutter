@@ -30,6 +30,8 @@ class Invoices {
   }
 
   /// Update an invoice.
+  /// Needs a dashboard sign-in, not open to API keys yet.
+  /// Use it with `Malipopay.session`.
   Future<dynamic> update(String invoiceId, Map<String, dynamic> params) {
     return _http.put('/api/v1/invoice/${Uri.encodeComponent(invoiceId)}',
         body: params);
@@ -41,16 +43,22 @@ class Invoices {
   }
 
   /// Approve a draft invoice.
+  /// Needs a dashboard sign-in, not open to API keys yet.
+  /// Use it with `Malipopay.session`.
   Future<dynamic> approveDraft(Map<String, dynamic> params) {
     return _http.post('/api/v1/invoice/approve-draft', body: params);
   }
 
   /// Get the next invoice number.
+  /// Needs a dashboard sign-in, not open to API keys yet.
+  /// Use it with `Malipopay.session`.
   Future<dynamic> nextInvoiceNo() {
     return _http.get('/api/v1/invoice/next-invoice-no');
   }
 
   /// Get the invoice dashboard summary.
+  /// Needs a dashboard sign-in, not open to API keys yet.
+  /// Use it with `Malipopay.session`.
   Future<dynamic> dashboard() {
     return _http.get('/api/v1/invoice/dashboard');
   }
