@@ -19,6 +19,11 @@
 - Payment and customer lists and `transactions.paginate` accept `from` and `to` for dates, and send the `dateFrom` and `dateTo` that the server reads. It ignored the short names, so such a list held every date.
 - `transactions.tariffs` takes the `amount`, `provider`, `category` and `network` that the server asks for. Without them it always failed.
 
+### Guides
+
+- **Check the status and the amount before you hand over anything.** `payment.confirmed` also comes when only part of the amount has arrived. The README and the example now do both checks, and compare with the price in your own records. Look for this in your code.
+- The README says which header carries which signature while you change the webhook secret.
+
 ### Not working yet
 
 - `account.searchTransactions` and `account.searchReconciliation`. Use `transactions.search` and `account.getReconciliation`.

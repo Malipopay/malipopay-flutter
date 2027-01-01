@@ -168,8 +168,16 @@ final event = webhooks.constructEvent(rawBody, signatureHeader);
 
 switch (event.event) {
   case WebhookEventType.paymentConfirmed:
-    // Also sent for a part of the amount, with the status PARTIAL.
-    print('Paid: ${event.reference}, ${event.amount}, ${event.status}');
+    // Also comes for a part payment. orderTotal is yours: what the order
+    // costs in your own records.
+    final total = orderTotal(event.customerReference);
+    final paid = event.status == 'SUCCESSFUL' || event.status == 'PAID';
+    if (paid && total != null && (event.amount ?? 0) >= total) {
+      print('Paid in full: ${event.reference}, ${event.amount}');
+    } else {
+      print('Not paid in full: '
+          '${event.reference}, ${event.amount}, ${event.status}');
+    }
   case WebhookEventType.paymentFailed:
     print('Not paid: ${event.reference}. ${event.message}');
   default:
@@ -190,6 +198,10 @@ switch (event.event) {
 | `sms.delivered`, `sms.failed` | An SMS was delivered, or was not |
 
 Nothing is sent while a payment is still waiting or being processed.
+
+**Check `status` and `amount` before you hand over anything.** `payment.confirmed` also comes when only part of the amount has arrived. `amount` is everything that has come in through Malipopay so far, not only the last part. Compare it with the price in your own records, never with a price from the message. If you also took cash for the order, it is not in `amount`: look at that order yourself.
+
+**When you change the webhook secret**, the old and the new secret can work side by side for a time. Every message then carries two signatures: `X-Malipopay-Signature`, made with the old secret, and `X-Malipopay-Signature-New`, made with the new one. After that time there is only `X-Malipopay-Signature`, made with the new secret. To change over without losing a message, check the first header with the secret you have now. If it does not fit and the second header is there, check that one with the same secret. Refuse the message when neither fits.
 
 Every field of the message is in `event.payload`. New events may be added. They reach your code with their name in `event.event`, also when this version does not know them.
 

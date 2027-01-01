@@ -3,6 +3,16 @@ import 'dart:io';
 
 import 'package:malipopay/malipopay.dart';
 
+/// Stands in for your own records: what each order costs.
+const orders = {'ORDER-1001': 45000};
+
+/// True when the whole order is paid.
+bool paidInFull(WebhookEvent event) {
+  final total = orders[event.customerReference];
+  final paid = event.status == 'SUCCESSFUL' || event.status == 'PAID';
+  return paid && total != null && (event.amount ?? 0) >= total;
+}
+
 Future<void> main() async {
   final webhooks = Webhooks(secret: 'whsec_your_webhook_secret');
 
@@ -19,8 +29,11 @@ Future<void> main() async {
 
         switch (event.event) {
           case WebhookEventType.paymentConfirmed:
-            // Also sent for a part of the amount, with the status PARTIAL.
-            print('Paid: ${event.reference}, ${event.amount}, ${event.status}');
+            // Also comes when only part of the amount has arrived.
+            print(paidInFull(event)
+                ? 'Paid in full: ${event.reference}, ${event.amount}'
+                : 'Not paid in full: '
+                    '${event.reference}, ${event.amount}, ${event.status}');
           case WebhookEventType.paymentFailed:
             print('Not paid: ${event.reference}. ${event.message}');
           case WebhookEventType.payoutConfirmed:
